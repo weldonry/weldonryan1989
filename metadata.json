@@ -1,0 +1,6 @@
+{
+  "name": "SelahMorn",
+  "description": "Daily Christian Devotional App with bible verses, guided pauses, sleep reflections, and AI encouragement.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

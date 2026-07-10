@@ -27,6 +27,7 @@ import com.example.ui.theme.CreamBg
 import com.example.ui.theme.DeepNavy
 import com.example.ui.theme.SoftBlue
 import com.example.ui.theme.WarmGold
+import com.example.ui.SelahVoiceInfo
 
 @Composable
 fun ProfileScreen(
@@ -35,6 +36,9 @@ fun ProfileScreen(
     prayersSaved: Int,
     isPremium: Boolean,
     journalBackupEnabled: Boolean,
+    availableVoices: List<SelahVoiceInfo>,
+    selectedVoiceName: String?,
+    onVoiceSelected: (String) -> Unit,
     onToggleBackup: (Boolean) -> Unit,
     onUserNameChange: (String) -> Unit,
     onSubscriptionClick: () -> Unit,
@@ -44,6 +48,7 @@ fun ProfileScreen(
     var showEditNameDialog by remember { mutableStateOf(false) }
     var tempNameInput by remember { mutableStateOf(userName) }
     var showDisclaimerDialog by remember { mutableStateOf(false) }
+    var showVoiceDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -292,6 +297,16 @@ fun ProfileScreen(
             Divider(color = DeepNavy.copy(alpha = 0.05f))
 
             ProfileMenuItem(
+                title = "Narration Voice",
+                subtitle = selectedVoiceName?.let { getCleanVoiceName(it) } ?: "Default Voice",
+                icon = Icons.Outlined.RecordVoiceOver,
+                iconColor = DeepNavy,
+                onClick = { showVoiceDialog = true }
+            )
+
+            Divider(color = DeepNavy.copy(alpha = 0.05f))
+
+            ProfileMenuItem(
                 title = "Help & Sanctuary Support",
                 subtitle = "Contact SelahMorn guides",
                 icon = Icons.Outlined.SupportAgent,
@@ -384,6 +399,108 @@ fun ProfileScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = DeepNavy)
                     ) {
                         Text("Understood")
+                    }
+                },
+                containerColor = Color.White
+            )
+        }
+
+        // Voice Selection Dialog
+        if (showVoiceDialog) {
+            AlertDialog(
+                onDismissRequest = { showVoiceDialog = false },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.RecordVoiceOver,
+                            contentDescription = null,
+                            tint = DeepNavy,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "Select Narration Voice",
+                            fontWeight = FontWeight.Bold,
+                            color = DeepNavy,
+                            fontSize = 18.sp
+                        )
+                    }
+                },
+                text = {
+                    if (availableVoices.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Loading available system voices...",
+                                color = DeepNavy.copy(alpha = 0.6f),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else {
+                        androidx.compose.foundation.lazy.LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 280.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(availableVoices.size) { index ->
+                                val voice = availableVoices[index]
+                                val isSelected = voice.name == selectedVoiceName
+                                val cleanName = getCleanVoiceName(voice.name)
+                                
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isSelected) SoftBlue.copy(alpha = 0.15f) else Color.Transparent
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (isSelected) WarmGold else SoftBlue.copy(alpha = 0.1f),
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .clickable {
+                                            onVoiceSelected(voice.name)
+                                            showVoiceDialog = false
+                                        }
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = cleanName,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                            color = DeepNavy,
+                                            fontSize = 14.sp
+                                        )
+                                        Text(
+                                            text = "${voice.language} ${if (voice.country.isNotEmpty()) "- ${voice.country}" else ""}",
+                                            color = DeepNavy.copy(alpha = 0.5f),
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = "Selected",
+                                            tint = WarmGold,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showVoiceDialog = false }) {
+                        Text("Close", color = DeepNavy)
                     }
                 },
                 containerColor = Color.White

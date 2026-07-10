@@ -109,21 +109,64 @@ class SelahSynthEngine {
     }
 }
 
-class SelahSpeechEngine(private val context: Context) {
+class SelahSpeechEngine(private val context: Context, private val onInit: () -> Unit = {}) {
     private var tts: TextToSpeech? = null
-    private var isInitialized = false
+    var isInitialized = false
+        private set
     private var pendingText: String? = null
+    private var selectedVoiceName: String? = null
 
     init {
         tts = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 tts?.language = Locale.US
                 isInitialized = true
+                selectedVoiceName?.let { name ->
+                    setVoice(name)
+                }
+                onInit()
                 pendingText?.let {
                     speakNow(it)
                     pendingText = null
                 }
             }
+        }
+    }
+
+    fun getAvailableVoices(): List<android.speech.tts.Voice> {
+        if (!isInitialized) return emptyList()
+        return try {
+            tts?.voices?.toList() ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun setVoice(voiceName: String): Boolean {
+        if (!isInitialized) {
+            selectedVoiceName = voiceName
+            return false
+        }
+        return try {
+            val voice = tts?.voices?.find { it.name == voiceName }
+            if (voice != null) {
+                tts?.setVoice(voice)
+                selectedVoiceName = voiceName
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun getSelectedVoice(): android.speech.tts.Voice? {
+        if (!isInitialized) return null
+        return try {
+            tts?.voice
+        } catch (e: Exception) {
+            null
         }
     }
 

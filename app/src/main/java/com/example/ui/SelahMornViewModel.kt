@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Context
 import android.os.CountDownTimer
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -20,6 +21,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.*
 
+data class SelahVoiceInfo(
+    val name: String,
+    val language: String,
+    val country: String,
+    val isNetwork: Boolean
+)
+
 class SelahMornViewModel(
     application: Application,
     private val repository: AppRepository
@@ -27,7 +35,43 @@ class SelahMornViewModel(
 
     // --- Audio Synthesis and TTS Engines ---
     private val synthEngine = SelahSynthEngine()
-    private val speechEngine = SelahSpeechEngine(application)
+    private val speechEngine = SelahSpeechEngine(application) {
+        updateAvailableVoices()
+    }
+
+    private val _availableVoices = MutableStateFlow<List<SelahVoiceInfo>>(emptyList())
+    val availableVoices: StateFlow<List<SelahVoiceInfo>> = _availableVoices.asStateFlow()
+
+    private val _selectedVoiceName = MutableStateFlow<String?>(null)
+    val selectedVoiceName: StateFlow<String?> = _selectedVoiceName.asStateFlow()
+
+    private fun updateAvailableVoices() {
+        val voices = speechEngine.getAvailableVoices()
+        val mapped = voices.map { voice ->
+            SelahVoiceInfo(
+                name = voice.name,
+                language = voice.locale.displayLanguage,
+                country = voice.locale.displayCountry,
+                isNetwork = voice.isNetworkConnectionRequired
+            )
+        }
+        _availableVoices.value = mapped
+        
+        // If there's no saved selected voice yet, default to currently active one
+        val currentVoice = speechEngine.getSelectedVoice()
+        if (currentVoice != null && _selectedVoiceName.value == null) {
+            _selectedVoiceName.value = currentVoice.name
+        }
+    }
+
+    fun selectVoice(voiceName: String) {
+        val success = speechEngine.setVoice(voiceName)
+        if (success) {
+            _selectedVoiceName.value = voiceName
+            val prefs = getApplication<Application>().getSharedPreferences("selah_morn_prefs", Context.MODE_PRIVATE)
+            prefs.edit().putString("selected_voice", voiceName).apply()
+        }
+    }
 
     private val _activeSleepSound = MutableStateFlow<String?>(null)
     val activeSleepSound: StateFlow<String?> = _activeSleepSound.asStateFlow()
@@ -67,6 +111,13 @@ class SelahMornViewModel(
     }
 
     init {
+        val prefs = application.getSharedPreferences("selah_morn_prefs", Context.MODE_PRIVATE)
+        val savedVoice = prefs.getString("selected_voice", null)
+        if (savedVoice != null) {
+            _selectedVoiceName.value = savedVoice
+            speechEngine.setVoice(savedVoice)
+        }
+
         viewModelScope.launch {
             repository.userProfile.collect { profile ->
                 if (profile != null) {

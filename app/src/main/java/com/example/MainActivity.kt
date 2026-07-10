@@ -105,6 +105,8 @@ fun SelahMornApp(viewModel: SelahMornViewModel) {
     val audioIsPlaying by viewModel.audioIsPlaying.collectAsStateWithLifecycle()
     val audioProgressSeconds by viewModel.audioProgressSeconds.collectAsStateWithLifecycle()
     val activeSleepSound by viewModel.activeSleepSound.collectAsStateWithLifecycle()
+    val availableVoices by viewModel.availableVoices.collectAsStateWithLifecycle()
+    val selectedVoiceName by viewModel.selectedVoiceName.collectAsStateWithLifecycle()
 
     // Journal states
     val journalText by viewModel.journalText.collectAsStateWithLifecycle()
@@ -437,6 +439,9 @@ fun SelahMornApp(viewModel: SelahMornViewModel) {
                     durationLabel = currentTrack.duration,
                     devotionalContent = dailyDevotionalContent,
                     devotionalScripture = dailyDevotionalScripture,
+                    availableVoices = availableVoices,
+                    selectedVoiceName = selectedVoiceName,
+                    onVoiceSelected = { viewModel.selectVoice(it) },
                     onBackClick = { navController.popBackStack() },
                     onTogglePlayback = { viewModel.toggleAudioPlayback() },
                     onSeekForward = { viewModel.seekAudioForward() },
@@ -562,6 +567,9 @@ fun SelahMornApp(viewModel: SelahMornViewModel) {
                     prayersSaved = prayersSavedCount + savedDevotionals.size,
                     isPremium = isPremium,
                     journalBackupEnabled = profileState.journalBackupEnabled,
+                    availableVoices = availableVoices,
+                    selectedVoiceName = selectedVoiceName,
+                    onVoiceSelected = { viewModel.selectVoice(it) },
                     onToggleBackup = { viewModel.toggleJournalBackup(it) },
                     onUserNameChange = { viewModel.setUserName(it) },
                     onSubscriptionClick = { navController.navigate(Routes.SUBSCRIPTION) },
